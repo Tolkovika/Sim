@@ -51,7 +51,8 @@ public class Animals : IMappable
     /// <summary>
     /// Returns true if this animal is a rabbit (based on Description).
     /// </summary>
-    public bool IsRabbit => Description?.Contains("Rabbit", StringComparison.OrdinalIgnoreCase) == true;
+    public bool IsRabbit => Description?.Contains("Rabbit", StringComparison.OrdinalIgnoreCase) == true 
+        || Description?.Contains("Bunny", StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>
     /// Initialize animal's map and position.

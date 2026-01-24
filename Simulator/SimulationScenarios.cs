@@ -81,7 +81,12 @@ public static class SimulationScenarios
             new Elf("Legolas"),
             new Orc("Azog"),
             new Animals { Description = "Rabbit" },
-            new Birds { Description = "Eagle", CanFly = true }
+            new Elf("Legolas"),
+            new Orc("Azog"),
+            new Animals { Description = "Rabbit" },
+            new Birds { Description = "Eagle", CanFly = true },
+            new Cat("Mruczek"),
+            new Princess("Bella")
         ];
         
         List<Point> points =
@@ -89,7 +94,9 @@ public static class SimulationScenarios
             new(0, 0),  // Elf starts top-left
             new(0, 4),  // Orc nearby
             new(2, 2),  // Rabbit near center
-            new(2, 2)   // Eagle on same tile as Rabbit (swoop immediately)
+            new(2, 2),  // Eagle on same tile as Rabbit (swoop immediately)
+            new(4, 4),  // Cat
+            new(5, 5)   // Princess (follows Elf)
         ];
         
         // 30 moves for gameplay
