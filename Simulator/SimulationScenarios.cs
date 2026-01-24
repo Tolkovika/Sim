@@ -36,14 +36,14 @@ public static class SimulationScenarios
         
         List<Point> points =
         [
-            new(1, 1),  // Elf
-            new(5, 4),  // Orc
-            new(3, 2),  // Rabbits
-            new(6, 0),  // Eagles
-            new(0, 5)   // Ostriches
+            new(1, 1),
+            new(5, 4),
+            new(3, 2),
+            new(6, 0),
+            new(0, 5)
         ];
         
-        string moves = "urdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdl"; // 100 moves
+        string moves = "urdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdl";
 
         return (map, mappables, points, moves);
     }
@@ -61,15 +61,14 @@ public static class SimulationScenarios
         
         List<Point> points =
         [
-            new(1, 1),  // Eagle
-            new(2, 2),  // Rabbit (Eagle target)
-            new(5, 5),  // Orc
-            new(4, 5),  // Elf (Orc target)
-            new(6, 6)   // Ostrich (Panic when Orc moves)
+            new(1, 1),
+            new(2, 2),
+            new(5, 5),
+            new(4, 5),
+            new(6, 6)
         ];
         
         string moves = "urdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdlurdl"; 
-
         return (map, mappables, points, moves);
     }
 
@@ -91,15 +90,14 @@ public static class SimulationScenarios
         
         List<Point> points =
         [
-            new(0, 0),  // Elf starts top-left
-            new(0, 4),  // Orc nearby
-            new(2, 2),  // Rabbit near center
-            new(2, 2),  // Eagle on same tile as Rabbit (swoop immediately)
-            new(4, 4),  // Cat
-            new(5, 5)   // Princess (follows Elf)
+            new(0, 0),
+            new(0, 4),
+            new(2, 2),
+            new(2, 2),
+            new(4, 4),
+            new(5, 5)
         ];
         
-        // 30 moves for gameplay
         string moves = "urdlurdlurdlurdlurdlurdlurdlur"; 
         return (map, mappables, points, moves);
     }

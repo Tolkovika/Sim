@@ -21,16 +21,16 @@ public class SimulationModel : PageModel
     public bool IsDay => Turn % 2 == 0;
     
     // Game State Helpers
-    public bool IsGameOver => false; // Not supported
-    public bool IsGameWon => false; // Not supported
+    public bool IsGameOver => Simulation?.Finished ?? false;
+    public bool IsGameWon => Simulation?.HistoryLog.Any(l => l.Contains("VICTORY")) ?? false;
     
     // Elf Helpers
-    public int ElfHP => 0; // Not supported
+    public int ElfHP => (Simulation?.Mappables.OfType<Elf>().FirstOrDefault()?.HP) ?? 0;
     public int ElfScore => (Simulation?.Mappables.OfType<Elf>().FirstOrDefault()?.CarrotsCarried) ?? 0;
 
     public int GetMeatCount(int x, int y)
     {
-        return 0; // Meat not supported
+        return 0; 
     }
 
     public IActionResult OnGet(bool reset = false)
