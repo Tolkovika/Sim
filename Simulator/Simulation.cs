@@ -350,6 +350,7 @@ public class Simulation
         
         if (currentPos == null) return;
 
+        // Mechanizm 3: Zostawianie marchewek przez Królika
         if (currentUnit is Animals r && r.IsRabbit)
         {
             if (!currentPos.Equals(oldPosition) && r.Carrots > 0)
@@ -360,6 +361,7 @@ public class Simulation
             }
         }
 
+        // Mechanizm 4: Zbieranie marchewek przez Elfa i wygrana
         if (currentUnit is Elf e)
         {
             int foundCarrots = Map.GetCarrots(currentPos.Value);
@@ -387,6 +389,7 @@ public class Simulation
             }
         }
 
+        // Mechanizm 5: Walka Orka z Elfem
         if (currentUnit is Orc o)
         {
             var elfOnTile = Map.At(currentPos.Value).OfType<Elf>().FirstOrDefault();
@@ -403,6 +406,7 @@ public class Simulation
             }
         }
         
+        // Mechanizm 6: Szkielet zabija Księżniczkę
         if (currentUnit is Skeleton skel)
         {
             var princessOnTile = Map.At(currentPos.Value).OfType<Princess>().FirstOrDefault();
