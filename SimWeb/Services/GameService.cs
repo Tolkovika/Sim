@@ -3,9 +3,6 @@ using Simulator.Maps;
 
 namespace SimWeb.Services;
 
-/// <summary>
-/// Singleton service managing simulation state across requests.
-/// </summary>
 public class GameService
 {
     private Simulation? _simulation;
@@ -50,9 +47,6 @@ public class GameService
         }
     }
     
-    /// <summary>
-    /// Starts a custom game with selected characters.
-    /// </summary>
     public void StartCustomGame(List<(string Type, string Name)> characters)
     {
         lock (_lock)
@@ -87,7 +81,6 @@ public class GameService
                 }
                 catch
                 {
-                    // Skip invalid characters
                 }
                 
                 if (creature != null && index < positions.Length)
@@ -104,7 +97,7 @@ public class GameService
                 return;
             }
             
-            string moves = "urdlurdlurdlurdlurdlurdlurdlur"; // 30 moves
+            string moves = "urdlurdlurdlurdlurdlurdlurdlur"; 
             _simulation = new Simulation(map, mappables, points, moves);
             CurrentTurn = 0;
             EventLog.Clear();
@@ -112,9 +105,6 @@ public class GameService
         }
     }
     
-    /// <summary>
-    /// Advances simulation by one turn. Returns true if successful, false if finished.
-    /// </summary>
     public bool NextTurn()
     {
         lock (_lock)
@@ -130,7 +120,6 @@ public class GameService
                 _simulation.Turn();
                 CurrentTurn++;
                 
-                // Log the event
                 string dirName = direction switch
                 {
                     "u" => "↑ Góra",
@@ -139,18 +128,12 @@ public class GameService
                     "r" => "→ Prawo",
                     _ => direction
                 };
-                // SimCore Logic logs most things now, but we can keep movement log if not redundant
-                // EventLog.Add($"[T{CurrentTurn}] {mappable} → {dirName}");
                 
-                // Pull logs from Simulation history
                 foreach (var log in _simulation.HistoryLog)
                 {
                      if (!EventLog.Contains(log)) EventLog.Add(log);
                 }
                 
-                // Keep last 20 entries
-                
-                // Keep last 20 entries
                 while (EventLog.Count > 20)
                     EventLog.RemoveAt(0);
                 
@@ -163,9 +146,6 @@ public class GameService
         }
     }
     
-    /// <summary>
-    /// Gets current map state as a 2D array of symbol lists for JSON serialization.
-    /// </summary>
     public object GetMapState()
     {
         lock (_lock)
@@ -194,7 +174,7 @@ public class GameService
                     var dust = map.GetDust(new Point(x, y));
                     var footprints = map.GetFootprints(new Point(x, y));
                     var carrots = map.GetCarrots(new Point(x, y));
-                    var meat = 0; // Meat not supported
+                    var meat = 0; 
                     
                     cells.Add(new { x, y, units = unitInfos, feathers, dust, footprints, carrots, meat });
                 }
@@ -208,7 +188,7 @@ public class GameService
                 sizeY = map.SizeY,
                 cells,
                 events = EventLog.TakeLast(10).Reverse().ToList(),
-                isDay = (CurrentTurn % 2 != 0), // Night on even turns, Day on odd
+                isDay = (CurrentTurn % 2 != 0), 
                 elfCarrots = _simulation.Mappables.OfType<Elf>().FirstOrDefault()?.CarrotsCarried ?? 0,
                 rabbitCarrots = _simulation.Mappables.OfType<Animals>().Where(a => a.IsRabbit).Sum(a => a.Carrots)
             };

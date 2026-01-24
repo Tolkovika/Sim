@@ -1,13 +1,10 @@
 namespace Simulator;
 
-/// <summary>
-/// Skeleton creature - slower than Orc but stronger attacks.
-/// </summary>
 public class Skeleton : Creature
 {
     private int _boneStrength = 5;
     
-    public override int Power => 4; // Stronger than Orc
+    public override int Power => 4;
     
     public int BoneStrength
     {

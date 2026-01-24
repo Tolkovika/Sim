@@ -20,11 +20,9 @@ public class SimulationModel : PageModel
     public List<string> EventLog => _gameService.EventLog;
     public bool IsDay => Turn % 2 == 0;
     
-    // Game State Helpers
     public bool IsGameOver => Simulation?.Finished ?? false;
     public bool IsGameWon => Simulation?.HistoryLog.Any(l => l.Contains("VICTORY")) ?? false;
     
-    // Elf Helpers
     public int ElfHP => (Simulation?.Mappables.OfType<Elf>().FirstOrDefault()?.HP) ?? 0;
     public int ElfScore => (Simulation?.Mappables.OfType<Elf>().FirstOrDefault()?.CarrotsCarried) ?? 0;
 
@@ -94,25 +92,20 @@ public class SimulationModel : PageModel
     
     public string GetTerrainClass(int x, int y, int sizeX, int sizeY)
     {
-        // River down the middle (column 4)
         if (x == 4) return "terrain-water";
         
-        // Forest in corners
         if ((x == 0 && y == sizeY - 1) || (x == 0 && y == sizeY - 2) ||
             (x == 1 && y == sizeY - 1) ||
             (x == sizeX - 1 && y == 0) || (x == sizeX - 2 && y == 0) ||
             (x == sizeX - 1 && y == 1))
             return "terrain-forest";
         
-        // Mountains on right edge
         if (x == sizeX - 1 && y >= sizeY - 3)
             return "terrain-mountain";
         
-        // Sand near water
         if (x == 3 || x == 5)
             return "terrain-sand";
         
-        // Default grass
         return "terrain-grass";
     }
 }

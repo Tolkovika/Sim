@@ -80,9 +80,6 @@ public static class SimulationScenarios
             new Elf("Legolas"),
             new Orc("Azog"),
             new Animals { Description = "Rabbit" },
-            new Elf("Legolas"),
-            new Orc("Azog"),
-            new Animals { Description = "Rabbit" },
             new Birds { Description = "Eagle", CanFly = true },
             new Cat("Mruczek"),
             new Princess("Bella")

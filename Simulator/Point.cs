@@ -18,15 +18,14 @@ public readonly struct Point
         };
     }
 
-    // rotate given direction 45 degrees clockwise
     public Point NextDiagonal(Direction direction)
     {
         return direction switch
         {
-            Direction.Up => new Point(X + 1, Y - 1),      // Up + 45° CW = Up-Right
-            Direction.Right => new Point(X + 1, Y + 1),   // Right + 45° CW = Down-Right
-            Direction.Down => new Point(X - 1, Y + 1),    // Down + 45° CW = Down-Left
-            Direction.Left => new Point(X - 1, Y - 1),    // Left + 45° CW = Up-Left
+            Direction.Up => new Point(X + 1, Y - 1),
+            Direction.Right => new Point(X + 1, Y + 1),
+            Direction.Down => new Point(X - 1, Y + 1),
+            Direction.Left => new Point(X - 1, Y - 1),
             _ => this
         };
     }

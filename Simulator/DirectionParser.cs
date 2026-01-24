@@ -15,7 +15,6 @@ public static class DirectionParser
                 case 'R': list.Add(Direction.Right); break;
                 case 'D': list.Add(Direction.Down); break;
                 case 'L': list.Add(Direction.Left); break;
-                // reszta znaków ignorowana
             }
         }
         return list.ToArray();

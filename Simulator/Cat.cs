@@ -1,13 +1,10 @@
 namespace Simulator;
 
-/// <summary>
-/// Cat creature - fast, flees from everyone.
-/// </summary>
 public class Cat : Creature
 {
     private int _agility = 5;
     
-    public override int Power => 1; // Weak
+    public override int Power => 1;
     
     public int Agility
     {

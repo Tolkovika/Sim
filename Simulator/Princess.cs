@@ -1,13 +1,10 @@
 namespace Simulator;
 
-/// <summary>
-/// Princess creature - attracts Elves, gives bonuses.
-/// </summary>
 public class Princess : Creature
 {
     private int _charm = 5;
     
-    public override int Power => 2; // Moderate
+    public override int Power => 2;
     
     public int Charm
     {
