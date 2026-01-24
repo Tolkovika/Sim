@@ -14,6 +14,11 @@ public class Tile
     public int Carrots { get; set; } = 0;
 
     /// <summary>
+    /// Number of meat chunks dropped on this tile (from dead rabbits).
+    /// </summary>
+    public int Meat { get; set; } = 0;
+
+    /// <summary>
     /// Number of feathers dropped on this tile.
     /// </summary>
     public int Feathers { get; set; } = 0;

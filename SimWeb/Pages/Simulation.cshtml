@@ -23,9 +23,15 @@
                                 @{
                                     var pt = new Simulator.Point(x, y);
                                     var carrots = sim.Map.GetCarrots(pt);
+                                    var meat = Model.GetMeatCount(x, y);
                                     var feathers = sim.Map.GetFeathers(pt);
                                     var dust = sim.Map.GetDust(pt);
                                     var footprints = sim.Map.GetFootprints(pt);
+                                }
+                                @if (meat > 0)
+                                {
+                                    <div class="meat-badge" title="🍖 @meat meat">@meat</div>
+                                    <div class="overlay-meat" title="🍖 Meat"></div>
                                 }
                                 @if (carrots > 0)
                                 {
@@ -106,11 +112,29 @@
                     var elf = sim.Mappables.OfType<Simulator.Elf>().FirstOrDefault();
                     var rabbit = sim.Mappables.OfType<Simulator.Animals>().FirstOrDefault(a => a.IsRabbit);
                 }
+                
+                @if (Model.IsGameOver)
+                {
+                    <div class="panel-card game-over-panel @(Model.IsGameWon ? "won" : "lost")" style="margin-bottom: 1rem;">
+                        <div style="font-size: 1.5rem; text-align: center;">@(Model.IsGameWon ? "🎉" : "💀")</div>
+                        <h3 style="text-align: center; color: @(Model.IsGameWon ? "#4ade80" : "#ef4444"); margin: 0.5rem 0;">
+                            @(Model.IsGameWon ? "ZWYCIĘSTWO" : "PORAŻKA")
+                        </h3>
+                        <div style="text-align: center; font-size: 0.9rem; color: var(--text-secondary);">
+                            @(Model.IsGameWon ? "Elf zebrał marchewki!" : "Elf poległ w walce.")
+                        </div>
+                    </div>
+                }
+
                 @if (elf != null)
                 {
                     <div class="status-row">
-                        <span class="status-label">🥕 Elf marchewki</span>
-                        <span class="status-value" id="elf-carrots" style="color: #f97316;">@elf.CarrotsCarried</span>
+                        <span class="status-label">❤️ Elf Zdrowie</span>
+                        <span class="status-value" style="color: #ef4444;">@Model.ElfHP / 3</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">🥕 Wynik (Cel: 30)</span>
+                        <span class="status-value" style="color: #f97316;">@Model.ElfScore / 30</span>
                     </div>
                 }
                 @if (rabbit != null)
@@ -188,7 +212,7 @@
             
             // Clear all units and badges from cells
             cells.forEach(cell => {
-                cell.querySelectorAll('.unit-icon, .carrot-icon, .carrot-badge, .feather-badge, .dust-badge, .footprints-badge').forEach(u => u.remove());
+                cell.querySelectorAll('.unit-icon, .carrot-icon, .carrot-badge, .feather-badge, .dust-badge, .footprints-badge, .health-bar').forEach(u => u.remove());
             });
             
             // Add units and resources from data
@@ -199,6 +223,31 @@
                 
                 if (cell) {
                     // Add units if any
+                    // Add resource badges/icons (for ALL cells, not just those with units)
+                    if (cellData.meat > 0) {
+                        updateBadge(cell, 'meat-badge', '🍖 ' + cellData.meat, cellData.meat);
+                        const meatOverlay = document.createElement('div');
+                        meatOverlay.className = 'overlay-meat';
+                        cell.appendChild(meatOverlay);
+                    }
+                    
+                    if (cellData.carrots > 0) {
+                        const carrotImg = document.createElement('img');
+                        carrotImg.src = '/images/carrot.png';
+                        carrotImg.className = 'carrot-icon';
+                        carrotImg.alt = 'Carrot';
+                        carrotImg.title = '🥕 ' + cellData.carrots + ' carrot(s)';
+                        cell.appendChild(carrotImg);
+                        
+                        if (cellData.carrots > 1) {
+                            updateBadge(cell, 'carrot-badge', '🥕 ' + cellData.carrots, cellData.carrots);
+                        }
+                    }
+                    if (cellData.feathers > 0) updateBadge(cell, 'feather-badge', '🪶 ' + cellData.feathers, cellData.feathers);
+                    if (cellData.dust > 0) updateBadge(cell, 'dust-badge', '🌫️ ' + cellData.dust, cellData.dust);
+                    if (cellData.footprints > 0) updateBadge(cell, 'footprints-badge', '👣 ' + cellData.footprints, cellData.footprints);
+
+                    // Add units LAST so they appear ON TOP
                     if (cellData.units && cellData.units.length > 0) {
                         cellData.units.forEach(unit => {
                             const img = document.createElement('img');
@@ -208,33 +257,36 @@
                             
                             if (unit.type === 'Elf') img.src = '/images/elf.png';
                             else if (unit.type === 'Orc') img.src = '/images/orc.png';
+                            else if (unit.type === 'Cat') img.src = '/images/cat.png';
+                            else if (unit.type === 'Princess') img.src = '/images/princess.png';
+                            else if (unit.type === 'Skeleton') img.src = '/images/skeleton.png';
                             else if (unit.name.includes('Rabbit')) img.src = '/images/rabbit.png';
                             else if (unit.name.includes('Eagle')) img.src = '/images/eagle.png';
                             else if (unit.name.includes('Ostrich')) img.src = '/images/ostrich.png';
                             else img.src = '/images/orc.png';
                             
                             cell.appendChild(img);
+                            
+                            // Health Bar
+                            if (unit.hp !== undefined && unit.hp !== null) {
+                                const hpBar = document.createElement('div');
+                                hpBar.className = 'health-bar';
+                                
+                                const hpFill = document.createElement('div');
+                                hpFill.className = 'health-bar-fill';
+                                const pct = (unit.hp / unit.maxHp) * 100;
+                                hpFill.style.width = pct + '%';
+                                
+                                // Color logic
+                                if (pct > 60) hpFill.style.backgroundColor = '#4ade80'; // Green
+                                else if (pct > 30) hpFill.style.backgroundColor = '#facc15'; // Yellow
+                                else hpFill.style.backgroundColor = '#ef4444'; // Red
+                                
+                                hpBar.appendChild(hpFill);
+                                cell.appendChild(hpBar);
+                            }
                         });
                     }
-
-                    // Add resource badges/icons (for ALL cells, not just those with units)
-                    if (cellData.carrots > 0) {
-                        // Add carrot icon
-                        const carrotImg = document.createElement('img');
-                        carrotImg.src = '/images/carrot.png';
-                        carrotImg.className = 'carrot-icon';
-                        carrotImg.alt = 'Carrot';
-                        carrotImg.title = '🥕 ' + cellData.carrots + ' carrot(s)';
-                        cell.appendChild(carrotImg);
-                        
-                        // Add count badge if more than 1
-                        if (cellData.carrots > 1) {
-                            updateBadge(cell, 'carrot-badge', '🥕 ' + cellData.carrots, cellData.carrots);
-                        }
-                    }
-                    if (cellData.feathers > 0) updateBadge(cell, 'feather-badge', '🪶 ' + cellData.feathers, cellData.feathers);
-                    if (cellData.dust > 0) updateBadge(cell, 'dust-badge', '🌫️ ' + cellData.dust, cellData.dust);
-                    if (cellData.footprints > 0) updateBadge(cell, 'footprints-badge', '👣 ' + cellData.footprints, cellData.footprints);
                 }
             });
 

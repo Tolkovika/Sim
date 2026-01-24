@@ -7,6 +7,11 @@ public class Orc : Creature
 {
     private int _rage;
     private int _huntCounter = 0;
+    
+    /// <summary>
+    /// Tracks turns since last spawn for orc reinforcement logic.
+    /// </summary>
+    public int TurnsSinceSpawn { get; set; } = 0;
 
     /// <summary>
     /// Rage property (0-10), can only be set during initialization

@@ -42,11 +42,73 @@ public class GameService
     {
         lock (_lock)
         {
-            var (map, mappables, points, moves) = SimulationScenarios.GetSim2();
+            var (map, mappables, points, moves) = SimulationScenarios.GetGameDemo();
             _simulation = new Simulation(map, mappables, points, moves);
             CurrentTurn = 0;
             EventLog.Clear();
-            EventLog.Add("🎮 Symulacja rozpoczęta!");
+            EventLog.Add("🎮 Symulacja rozpoczęta! (Tryb Gry)");
+        }
+    }
+    
+    /// <summary>
+    /// Starts a custom game with selected characters.
+    /// </summary>
+    public void StartCustomGame(List<(string Type, string Name)> characters)
+    {
+        lock (_lock)
+        {
+            SmallSquareMap map = new(8);
+            List<IMappable> mappables = new();
+            List<Point> points = new();
+            
+            int index = 0;
+            var positions = new Point[] {
+                new(0, 0), new(7, 0), new(0, 7), new(7, 7),
+                new(3, 3), new(4, 4), new(2, 5), new(5, 2)
+            };
+            
+            foreach (var (type, name) in characters)
+            {
+                IMappable? creature = null;
+                try
+                {
+                    creature = type switch
+                    {
+                        "Elf" => new Elf(name ?? "Elf"),
+                        "Orc" => new Orc(name ?? "Orc"),
+                        "Rabbit" => new Animals { Description = name ?? "Rabbit", Size = 3, Carrots = 10 },
+                        "Eagle" => new Birds { Description = name ?? "Eagle", Size = 3, CanFly = true },
+                        "Ostrich" => new Birds { Description = name ?? "Ostrich", Size = 4, CanFly = false },
+                        "Cat" => new Cat(name ?? "Cat"),
+                        "Princess" => new Princess(name ?? "Princess"),
+                        "Skeleton" => new Skeleton(name ?? "Skeleton"),
+                        _ => null
+                    };
+                }
+                catch
+                {
+                    // Skip invalid characters
+                }
+                
+                if (creature != null && index < positions.Length)
+                {
+                    mappables.Add(creature);
+                    points.Add(positions[index]);
+                    index++;
+                }
+            }
+            
+            if (mappables.Count < 2)
+            {
+                Reset();
+                return;
+            }
+            
+            string moves = "urdlurdlurdlurdlurdlurdlurdlur"; // 30 moves
+            _simulation = new Simulation(map, mappables, points, moves);
+            CurrentTurn = 0;
+            EventLog.Clear();
+            EventLog.Add("🎮 Symulacja niestandardowa rozpoczęta!");
         }
     }
     
@@ -77,7 +139,16 @@ public class GameService
                     "r" => "→ Prawo",
                     _ => direction
                 };
-                EventLog.Add($"[T{CurrentTurn}] {mappable} → {dirName}");
+                // SimCore Logic logs most things now, but we can keep movement log if not redundant
+                // EventLog.Add($"[T{CurrentTurn}] {mappable} → {dirName}");
+                
+                // Pull logs from Simulation history
+                foreach (var log in _simulation.HistoryLog)
+                {
+                     if (!EventLog.Contains(log)) EventLog.Add(log);
+                }
+                
+                // Keep last 20 entries
                 
                 // Keep last 20 entries
                 while (EventLog.Count > 20)
@@ -114,15 +185,18 @@ public class GameService
                     {
                         symbol = m.Symbol.ToString(),
                         name = m.ToString(),
-                        type = m.GetType().Name
+                        type = m.GetType().Name,
+                        hp = (m as Elf)?.HP,
+                        maxHp = (m is Elf) ? 3 : (int?)null
                     }).ToList();
 
                     var feathers = map.GetFeathers(new Point(x, y));
                     var dust = map.GetDust(new Point(x, y));
                     var footprints = map.GetFootprints(new Point(x, y));
                     var carrots = map.GetCarrots(new Point(x, y));
+                    var meat = 0; // Meat not supported
                     
-                    cells.Add(new { x, y, units = unitInfos, feathers, dust, footprints, carrots });
+                    cells.Add(new { x, y, units = unitInfos, feathers, dust, footprints, carrots, meat });
                 }
             }
             
@@ -134,7 +208,7 @@ public class GameService
                 sizeY = map.SizeY,
                 cells,
                 events = EventLog.TakeLast(10).Reverse().ToList(),
-                isDay = CurrentTurn % 2 == 0,
+                isDay = (CurrentTurn % 2 != 0), // Night on even turns, Day on odd
                 elfCarrots = _simulation.Mappables.OfType<Elf>().FirstOrDefault()?.CarrotsCarried ?? 0,
                 rabbitCarrots = _simulation.Mappables.OfType<Animals>().Where(a => a.IsRabbit).Sum(a => a.Carrots)
             };

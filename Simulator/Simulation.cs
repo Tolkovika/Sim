@@ -32,6 +32,11 @@ public class Simulation
     /// next move is again for first creature and so on.
     /// </summary>
     public string Moves { get; }
+    
+    /// <summary>
+    /// Log of simulation events.
+    /// </summary>
+    public List<string> HistoryLog { get; } = new();
 
     /// <summary>
     /// Has all moves been done?
@@ -152,6 +157,88 @@ public class Simulation
             }
         }
 
+        // === ORC REINFORCEMENTS REMOVED ===
+
+        // === CAT FLEE BEHAVIOR ===
+        // Cat runs away from everything nearby
+        if (!movedAI && unit is Cat cat && unit.Position != null)
+        {
+            var nearestThreat = Mappables
+                .Where(m => m != unit && m.Position != null)
+                .OrderBy(m => m.Position!.Value.DistanceTo(unit.Position.Value))
+                .FirstOrDefault();
+            
+            if (nearestThreat?.Position != null && nearestThreat.Position.Value.DistanceTo(unit.Position.Value) <= 3)
+            {
+                var fleeDir = GetDirectionAway(unit.Position.Value, nearestThreat.Position.Value);
+                var fleePos = Map.Next(unit.Position.Value, fleeDir);
+                
+                if (!fleePos.Equals(unit.Position.Value))
+                {
+                    Map.Move(unit, unit.Position.Value, fleePos);
+                    unit.Position = fleePos;
+                    movedAI = true;
+                    HistoryLog.Add($"🐱 Kotek ucieka!");
+                }
+            }
+        }
+
+        // === PRINCESS ATTRACT BEHAVIOR ===
+        // Princess moves toward Elves to help them
+        if (!movedAI && unit is Princess princess && unit.Position != null)
+        {
+            var nearestElf = Mappables.OfType<Elf>()
+                .Where(e => e.Position != null)
+                .OrderBy(e => e.Position!.Value.DistanceTo(unit.Position.Value))
+                .FirstOrDefault();
+            
+            if (nearestElf?.Position != null && !nearestElf.Position.Value.Equals(unit.Position.Value))
+            {
+                var dir = GetDirectionToward(unit.Position.Value, nearestElf.Position.Value);
+                var nextPos = Map.Next(unit.Position.Value, dir);
+                
+                if (!nextPos.Equals(unit.Position.Value))
+                {
+                    Map.Move(unit, unit.Position.Value, nextPos);
+                    unit.Position = nextPos;
+                    movedAI = true;
+                    HistoryLog.Add($"👸 Księżniczka podąża za Elfem!");
+                }
+            }
+        }
+
+        // === SKELETON HUNT BEHAVIOR ===
+        // Skeleton hunts Elves like Orc but slower (every other turn)
+        if (!movedAI && unit is Skeleton skeleton && unit.Position != null)
+        {
+            skeleton.TurnsSinceSpawn++;
+            if (skeleton.TurnsSinceSpawn % 2 == 0) // Only move every 2nd turn (slower)
+            {
+                var targetElf = Mappables.OfType<Elf>()
+                    .Where(e => e.Position != null)
+                    .OrderBy(e => e.Position!.Value.DistanceTo(unit.Position.Value))
+                    .FirstOrDefault();
+                
+                if (targetElf?.Position != null)
+                {
+                    var dir = GetDirectionToward(unit.Position.Value, targetElf.Position.Value);
+                    var nextPos = Map.Next(unit.Position.Value, dir);
+                    
+                    if (!nextPos.Equals(unit.Position.Value))
+                    {
+                        Map.Move(unit, unit.Position.Value, nextPos);
+                        unit.Position = nextPos;
+                        movedAI = true;
+                        HistoryLog.Add($"💀 Szkielet goni Elfa!");
+                    }
+                }
+            }
+            else
+            {
+                movedAI = true; // Skip turn (slower movement)
+            }
+        }
+
         // 1. OSTRICH PANIC
         if (unit is Birds bird && bird.IsOstrich)
         {
@@ -171,47 +258,78 @@ public class Simulation
             }
         }
 
-        // 2. ELF SEEK CARROTS (Global Search)
+        // 2. ELF SEEK CARROTS (Global Search) WITH DODGE LOGIC
         if (!movedAI && unit is Elf seekingElf && unit.Position != null)
         {
-             // Find nearest carrot globally
-             Point? bestCarrot = null;
-             double bestDist = double.MaxValue;
+            // === DODGE LOGIC: Check for nearby Orcs ===
+            var nearestOrc = Mappables.OfType<Orc>()
+                .Where(o => o.Position != null)
+                .OrderBy(o => o.Position!.Value.DistanceTo(unit.Position.Value))
+                .FirstOrDefault();
+            
+            bool shouldFlee = nearestOrc?.Position != null && 
+                              nearestOrc.Position.Value.DistanceTo(unit.Position.Value) <= 2;
+            
+            if (shouldFlee)
+            {
+                // Flee in opposite direction from Orc
+                var fleeDir = GetDirectionAway(unit.Position.Value, nearestOrc!.Position!.Value);
+                var fleePos = Map.Next(unit.Position.Value, fleeDir);
+                
+                if (!fleePos.Equals(unit.Position.Value))
+                {
+                    Map.Move(unit, unit.Position.Value, fleePos);
+                    unit.Position = fleePos;
+                    movedAI = true;
+                    HistoryLog.Add($"🏃 Elf ucieka przed Orkiem!");
+                }
+            }
+            else
+            {
+                // Normal carrot seeking
+                Point? bestCarrot = null;
+                double bestDist = double.MaxValue;
 
-             for (int x = 0; x < Map.SizeX; x++)
-             {
-                 for (int y = 0; y < Map.SizeY; y++)
-                 {
-                     var p = new Point(x, y);
-                     if (Map.GetCarrots(p) > 0)
-                     {
-                         // Use simple coordinate distance for seeking
-                        int dx = x - unit.Position.Value.X;
-                        int dy = y - unit.Position.Value.Y;
-                        double d = Math.Sqrt(dx*dx + dy*dy);
+                for (int x = 0; x < Map.SizeX; x++)
+                {
+                    for (int y = 0; y < Map.SizeY; y++)
+                    {
+                        var p = new Point(x, y);
+                        if (Map.GetCarrots(p) > 0)
+                        {
+                            int dx = x - unit.Position.Value.X;
+                            int dy = y - unit.Position.Value.Y;
+                            double d = Math.Sqrt(dx*dx + dy*dy);
+                            
+                            if (d < bestDist)
+                            {
+                                bestDist = d;
+                                bestCarrot = p;
+                            }
+                        }
+                    }
+                }
+
+                if (bestCarrot != null)
+                {
+                    if (bestCarrot.Value.Equals(unit.Position.Value))
+                    {
+                        movedAI = true;
+                    }
+                    else
+                    {
+                        var dirToCarrot = GetDirectionToward(unit.Position.Value, bestCarrot.Value);
+                        var nextPos = Map.Next(unit.Position.Value, dirToCarrot);
                         
-                         if (d < bestDist)
-                         {
-                             bestDist = d;
-                             bestCarrot = p;
-                         }
-                     }
-                 }
-             }
-
-             if (bestCarrot != null)
-             {
-                 var dirToCarrot = GetDirectionToward(unit.Position.Value, bestCarrot.Value);
-                 var nextPos = Map.Next(unit.Position.Value, dirToCarrot);
-                 
-                 // Move if feasible
-                 if (!nextPos.Equals(unit.Position.Value))
-                 {
-                     Map.Move(unit, unit.Position.Value, nextPos);
-                     unit.Position = nextPos;
-                     movedAI = true;
-                 }
-             }
+                        if (!nextPos.Equals(unit.Position.Value))
+                        {
+                            Map.Move(unit, unit.Position.Value, nextPos);
+                            unit.Position = nextPos;
+                            movedAI = true;
+                        }
+                    }
+                }
+            }
         }
 
         // 3. EAGLE HUNT
@@ -231,80 +349,166 @@ public class Simulation
                     Map.Move(unit, unit.Position.Value, nextPos);
                     unit.Position = nextPos;
                     movedAI = true;
+                    
+                    // === EAGLE SWOOP: Check if landed on rabbit ===
+                    var victim = Mappables.OfType<Animals>()
+                        .FirstOrDefault(a => a.IsRabbit && a.Position != null && a.Position.Value.Equals(unit.Position.Value));
+                    
+                    if (victim != null)
+                    {
+                        Map.Remove(victim, victim.Position.Value);
+                        victim.Position = null;
+                        HistoryLog.Add($"🦅 Orzeł złapał królika na polu {unit.Position.Value}!");
+                        
+                        // Spawn new rabbit at random empty location
+                        var emptyTile = FindEmptyAdjacentTile(new Point(Map.SizeX / 2, Map.SizeY / 2));
+                        if (emptyTile == null)
+                        {
+                            // Try harder to find ANY empty tile
+                            for (int x = 0; x < Map.SizeX && emptyTile == null; x++)
+                            {
+                                for (int y = 0; y < Map.SizeY && emptyTile == null; y++)
+                                {
+                                    var p = new Point(x, y);
+                                    if (Map.At(p.X, p.Y).Count == 0)
+                                    {
+                                        emptyTile = p;
+                                    }
+                                }
+                            }
+                        }
+                        
+                        if (emptyTile != null)
+                        {
+                            var newRabbit = new Animals { Description = "Rabbit", Size = 3 };
+                            newRabbit.Carrots = 10;
+                            newRabbit.InitMapAndPosition(Map, emptyTile.Value);
+                            Mappables.Add(newRabbit);
+                            HistoryLog.Add($"🐰 Nowy królik pojawił się na polu {emptyTile.Value}!");
+                        }
+                    }
                 }
             }
         }
 
-        // === STANDARD MOVE ===
+        // === RABBIT LOGIC (Movement) ===
+        if (unit is Animals rabbitMove && rabbitMove.IsRabbit && rabbitMove.Position != null)
+        {
+             // Try to move carefully... (logic handled in PostMove for now)
+        }
+
+        // === ORC PURSUIT LOGIC (replaces random/trample) ===
+        if (unit is Orc orcPursuit && orcPursuit.Position != null)
+        {
+            // Find nearest Elf
+            var targetElf = Mappables.OfType<Elf>().OrderBy(e => e.Position?.DistanceTo(orcPursuit.Position.Value) ?? int.MaxValue).FirstOrDefault();
+            
+            if (targetElf?.Position != null)
+            {
+                // Calculate direction to Elf
+                var bestDir = GetDirectionToward(orcPursuit.Position.Value, targetElf.Position.Value);
+                
+                // Override standard move instructions with AI move
+                parsedDirections = new[] { bestDir }; 
+                movedAI = true;
+                
+                // Execute move immediately
+                var nextPos = Map.Next(orcPursuit.Position.Value, bestDir);
+                if (!nextPos.Equals(orcPursuit.Position.Value))
+                {
+                    Map.Move(orcPursuit, orcPursuit.Position.Value, nextPos);
+                    orcPursuit.Position = nextPos;
+                }
+            }
+        }
+
+        // === STANDARD MOVE (if not already moved by AI) ===
         if (!movedAI && parsedDirections.Length > 0)
         {
             CurrentMappable.Go(parsedDirections[0]);
         }
         
-    // PostMove logic
+        // === POST MOVE LOGIC ===
         var currentUnit = CurrentMappable;
         var currentPos = currentUnit.Position;
+        
+        if (currentPos == null) return; // Should not happen
 
-        // === CARROT DROP LOGIC ===
-        if (currentUnit is Animals animal && animal.IsRabbit && animal.Carrots > 0)
+        // 1. RABBIT EFFECT
+        if (currentUnit is Animals r && r.IsRabbit)
         {
-            if (currentPos != null && !currentPos.Equals(oldPosition))
+            if (!currentPos.Equals(oldPosition) && r.Carrots > 0)
             {
                 Map.AddCarrots(oldPosition.Value);
-                animal.Carrots--;
+                r.Carrots--;
+                HistoryLog.Add($"🐰 Zając zostawił marchewkę na polu {oldPosition.Value}");
             }
         }
-        
-        // === CARROT PICKUP LOGIC ===
-        if (currentUnit is Elf elf && currentPos != null)
+
+        // 2. ELF EFFECT
+        if (currentUnit is Elf e)
         {
-            int carrots = Map.GetCarrots(currentPos.Value);
-            if (carrots > 0)
+            int foundCarrots = Map.GetCarrots(currentPos.Value);
+            if (foundCarrots > 0)
             {
-                elf.CarrotsCarried += carrots;
+                e.CarrotsCarried += foundCarrots; // Map to Score
                 Map.SetCarrots(currentPos.Value, 0);
-            }
-        }
-
-        // === EAGLE SWOOP LOGIC ===
-        if (currentUnit is Birds e && e.IsEagle && currentPos != null)
-        {
-            var victim = Mappables.OfType<Animals>()
-                .FirstOrDefault(a => a.IsRabbit && a.Position != null && a.Position.Value.DistanceTo(currentPos.Value) <= 2);
-            
-            if (victim != null)
-            {
-                Map.Remove(victim, victim.Position.Value);
-                victim.Position = null; // Mark as removed
-                // Map.AddFeathers(currentPos.Value);
-            }
-        }
-
-        // === ORC RAID LOGIC ===
-        if (currentUnit is Orc o && currentPos != null)
-        {
-             // Footprints removed
-            
-            var target = Mappables.OfType<Elf>()
-                .FirstOrDefault(e => e.Position != null && e.Position.Value.IsAdjacent(currentPos.Value));
-            
-            if (target != null && target.CarrotsCarried > 0)
-            {
-                if (new Random().Next(100) < 40)
+                HistoryLog.Add($"🧝 Elf zebrał {foundCarrots} marchewek na polu {currentPos.Value}");
+                
+                // === ELF SPAWNING ===
+                // Spawn a new Elf when a carrot is collected
+                var emptyTile = FindEmptyAdjacentTile(currentPos.Value);
+                if (emptyTile != null)
                 {
-                    target.CarrotsCarried--;
+                    var newElf = new Elf("Elf Friend");
+                    newElf.InitMapAndPosition(Map, emptyTile.Value);
+                    Mappables.Add(newElf);
+                    HistoryLog.Add($"✨ Nowy Elf przybył na pole {emptyTile.Value}, skuszony marchewką!");
+                }
+                
+                // === WIN CONDITION ===
+                var totalElfCarrots = Mappables.OfType<Elf>().Sum(elf => elf.CarrotsCarried);
+                if (totalElfCarrots >= 30)
+                {
+                    HistoryLog.Add("🎉 VICTORY! Elfy zebrały 30 marchewek!");
+                    Finished = true;
+                }
+            }
+        }
+
+        // 3. ORC ATTACK EFFECT
+        if (currentUnit is Orc o)
+        {
+            // Check if standing on Elf
+            var elfOnTile = Map.At(currentPos.Value).OfType<Elf>().FirstOrDefault();
+            if (elfOnTile != null)
+            {
+                elfOnTile.HP--;
+                HistoryLog.Add($"👹 Ork zaatakował elfa na polu {currentPos.Value}! (Elf HP: {elfOnTile.HP})");
+                
+                if (elfOnTile.HP <= 0)
+                {
+                    HistoryLog.Add("💀 GAME OVER! Elf został pokonany.");
+                    Finished = true; // End simulation
                 }
             }
         }
         
-        // Advance to next move
-        _currentMoveIndex++;
-        
-        // Check if simulation finished
-        if (_currentMoveIndex >= Moves.Length)
+        // 4. SKELETON KILLS PRINCESS EFFECT
+        if (currentUnit is Skeleton skel)
         {
-            Finished = true;
+            var princessOnTile = Map.At(currentPos.Value).OfType<Princess>().FirstOrDefault();
+            if (princessOnTile != null)
+            {
+                Map.Remove(princessOnTile, currentPos.Value);
+                princessOnTile.Position = null;
+                HistoryLog.Add($"💀 Szkielet zabił Księżniczkę na polu {currentPos.Value}!");
+            }
         }
+        
+        // Increment turn index
+        _currentMoveIndex++;
+        if (_currentMoveIndex >= Moves.Length) Finished = true;
     }
     
     /// <summary>
@@ -332,6 +536,24 @@ public class Simulation
     {
         int dx = to.X - from.X;
         int dy = to.Y - from.Y;
+        
+        if (Math.Abs(dx) >= Math.Abs(dy))
+        {
+            return dx > 0 ? Direction.Right : Direction.Left;
+        }
+        else
+        {
+            return dy > 0 ? Direction.Up : Direction.Down;
+        }
+    }
+    
+    /// <summary>
+    /// Get the best direction to move from 'from' AWAY from 'threat'.
+    /// </summary>
+    private Direction GetDirectionAway(Point from, Point threat)
+    {
+        int dx = from.X - threat.X;
+        int dy = from.Y - threat.Y;
         
         if (Math.Abs(dx) >= Math.Abs(dy))
         {

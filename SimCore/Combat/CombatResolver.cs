@@ -151,11 +151,11 @@ public class CombatResolver
         switch (result)
         {
             case CombatResult.AttackerWins:
-                tile.Units.Remove(defender);
+                ApplyWin(attacker, defender, tile, map);
                 break;
                 
             case CombatResult.DefenderWins:
-                tile.Units.Remove(attacker);
+                ApplyWin(defender, attacker, tile, map);
                 break;
                 
             case CombatResult.AttackerFlees:
@@ -175,7 +175,30 @@ public class CombatResolver
         if (tile.Units.Contains(attacker) && tile.Units.Contains(defender))
         {
             CheckOstrichKick(attacker, defender, tile, map);
-            CheckOstrichKick(defender, attacker, tile, map);
+        }
+    }
+
+    private void ApplyWin(Unit winner, Unit loser, Tile tile, GameMap map)
+    {
+        if (loser is Elf elf)
+        {
+            // Elf takes damage instead of dying immediately
+            elf.HP--;
+            if (elf.HP <= 0)
+            {
+                tile.Units.Remove(elf);
+                // Log death elsewhere or here? Simulation log handles general combat results
+            }
+            else
+            {
+                // Elf survives but gets pushed back
+                PushBack(elf, tile, map);
+            }
+        }
+        else
+        {
+            // Other units die instantly
+            tile.Units.Remove(loser);
         }
     }
 
@@ -288,13 +311,14 @@ public class CombatResolver
         {
             if (time == TimeOfDay.Day)
             {
-                basePower += 2;
+                basePower += 2; // +30% defense/avoidance translated to +2 flat power
                 timeBonus = "+2 Day";
             }
             else
             {
-                basePower -= 1;
-                timeBonus = "-1 Night";
+                // No penalty at night, just lack of bonus? Or slight penalty?
+                // Rules say "+30% dodge/defense at Day".
+                // Let's keep it simple: Base 6 + 2 Day = 8. Base 6 Night = 6.
             }
         }
         

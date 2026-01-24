@@ -19,6 +19,19 @@ public class SimulationModel : PageModel
     public int Turn => _gameService.CurrentTurn;
     public List<string> EventLog => _gameService.EventLog;
     public bool IsDay => Turn % 2 == 0;
+    
+    // Game State Helpers
+    public bool IsGameOver => false; // Not supported
+    public bool IsGameWon => false; // Not supported
+    
+    // Elf Helpers
+    public int ElfHP => 0; // Not supported
+    public int ElfScore => (Simulation?.Mappables.OfType<Elf>().FirstOrDefault()?.CarrotsCarried) ?? 0;
+
+    public int GetMeatCount(int x, int y)
+    {
+        return 0; // Meat not supported
+    }
 
     public IActionResult OnGet(bool reset = false)
     {

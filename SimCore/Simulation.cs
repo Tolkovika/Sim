@@ -22,6 +22,11 @@ public class Simulation
     /// </summary>
     public int DayNightCycleTurns { get; } = 5;
 
+    public bool IsGameOver { get; private set; } = false;
+    public bool IsGameWon { get; private set; } = false;
+
+
+
     private readonly CombatResolver _combatResolver = new();
     private readonly Random _random = new();
 
@@ -198,9 +203,9 @@ public class Simulation
                     if (currentTile.Carrots > 0)
                     {
                         int picked = currentTile.Carrots;
-                        elf.CarrotsCarried += picked;
+                        elf.Score += picked; // Update Score
                         currentTile.Carrots = 0;
-                        HistoryLog.Add($"🥕 T{TurnIndex}: {elf.Name} picked up {picked} carrot(s)! (Total: {elf.CarrotsCarried})");
+                        HistoryLog.Add($"🥕 T{TurnIndex}: {elf.Name} picked up {picked} carrot(s)! (Score: {elf.Score}/30)");
                     }
                 }
 
@@ -217,8 +222,8 @@ public class Simulation
                         unitsToRemove.Add(caught);
                         
                         var eagleTile = Map.At(unit.Position);
-                        eagleTile.Feathers++;
-                        HistoryLog.Add($"🦅 T{TurnIndex}: {unit.Name} swooped and caught {caught.Name}! Feather dropped at ({unit.Position.X},{unit.Position.Y})");
+                        eagleTile.Meat++; // Eagle drops meat
+                        HistoryLog.Add($"🦅 T{TurnIndex}: {unit.Name} swooped and caught {caught.Name}! Meat dropped at ({unit.Position.X},{unit.Position.Y})");
                     }
                 }
 
@@ -278,6 +283,26 @@ public class Simulation
             var onMap = tile.Units.Contains(u);
             return !onMap;
         });
+
+        // === WIN/LOSE CONDITION CHECK ===
+        var elves = Units.OfType<Elf>().ToList();
+        if (elves.Count == 0 || elves.All(e => e.HP <= 0))
+        {
+             if (!IsGameOver) // Log only once
+             {
+                 IsGameOver = true;
+                 HistoryLog.Add("💀 GAME OVER! The Elf has fallen.");
+             }
+        }
+        else if (elves.Any(e => e.Score >= 30))
+        {
+             if (!IsGameWon)
+             {
+                 IsGameWon = true;
+                 IsGameOver = true; // Stop game logic effectively
+                 HistoryLog.Add("🎉 VICTORY! The Elf collected enough carrots!");
+             }
+        }
     }
     
     private void LogCombatEvent(CombatEvent evt)
@@ -300,9 +325,23 @@ public class Simulation
         if (!string.IsNullOrEmpty(evt.TerrainBonus)) modifiers.Add(evt.TerrainBonus);
         if (!string.IsNullOrEmpty(evt.TimeBonus)) modifiers.Add(evt.TimeBonus);
         
+
+        
         string modifierText = modifiers.Count > 0 ? $" [{string.Join(", ", modifiers)}]" : "";
         
-        HistoryLog.Add($"T{TurnIndex}: {resultText} {powerInfo}{modifierText}");
+        string damageText = "";
+        if (evt.Attacker is Elf elfA && (evt.Result == CombatResult.DefenderWins || evt.Result == CombatResult.AttackerFlees))
+             damageText = $" (Elf HP: {elfA.HP})"; // Elf Attacked and lost/fled
+        else if (evt.Defender is Elf elfD && (evt.Result == CombatResult.AttackerWins || evt.Result == CombatResult.DefenderFlees))
+             damageText = $" (Elf HP: {elfD.HP})"; // Elf Defended and lost/fled
+        
+        // Log even if just taken damage
+        if (evt.Result == CombatResult.AttackerWins && evt.Defender is Elf) 
+             resultText = $"⚔ {evt.Attacker.Name} hits {evt.Defender.Name}!";
+        else if (evt.Result == CombatResult.DefenderWins && evt.Attacker is Elf)
+             resultText = $"⚔ {evt.Defender.Name} hits {evt.Attacker.Name}!";
+
+        HistoryLog.Add($"T{TurnIndex}: {resultText}{damageText} {powerInfo}{modifierText}");
     }
     
     private TerrainResult CheckTerrainEntry(IMovable unit, TerrainType terrain)

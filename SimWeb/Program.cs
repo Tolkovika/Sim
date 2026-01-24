@@ -39,4 +39,39 @@ app.MapGet("/api/state", (SimWeb.Services.GameService gameService) =>
     return Results.Json(gameService.GetMapState());
 });
 
+app.MapPost("/api/game/start-custom", async (HttpContext context, SimWeb.Services.GameService gameService) =>
+{
+    try
+    {
+        using var reader = new StreamReader(context.Request.Body);
+        var body = await reader.ReadToEndAsync();
+        Console.WriteLine($"Received body: {body}");
+        
+        var options = new System.Text.Json.JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true
+        };
+        var chars = System.Text.Json.JsonSerializer.Deserialize<List<CharacterRequest>>(body, options);
+        Console.WriteLine($"Parsed chars: {chars?.Count ?? 0}");
+        
+        if (chars != null && chars.Count >= 2)
+        {
+            var characters = chars.Select(c => (c.type ?? "", c.name ?? "")).ToList();
+            Console.WriteLine($"Characters to add: {string.Join(", ", characters.Select(c => c.Item1))}");
+            gameService.StartCustomGame(characters);
+            Console.WriteLine("Game started successfully!");
+            return Results.Ok();
+        }
+        Console.WriteLine("Not enough characters");
+        return Results.BadRequest("Invalid characters list");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Error: {ex.Message}");
+        return Results.BadRequest(ex.Message);
+    }
+});
+
 app.Run();
+
+record CharacterRequest(string? type, string? name);

@@ -16,6 +16,11 @@ public class Elf : Creature
         get => _agility;
         init => _agility = Validator.Limiter(value, 0, 10);
     }
+    
+    /// <summary>
+    /// Health points for Elf.
+    /// </summary>
+    public int HP { get; set; } = 3;
 
     /// <summary>
     /// Parameterless constructor

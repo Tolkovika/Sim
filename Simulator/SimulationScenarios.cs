@@ -72,4 +72,28 @@ public static class SimulationScenarios
 
         return (map, mappables, points, moves);
     }
+
+    public static (Map, List<IMappable>, List<Point>, string) GetGameDemo()
+    {
+        SmallSquareMap map = new(8);
+        List<IMappable> mappables =
+        [
+            new Elf("Legolas"),
+            new Orc("Azog"),
+            new Animals { Description = "Rabbit" },
+            new Birds { Description = "Eagle", CanFly = true }
+        ];
+        
+        List<Point> points =
+        [
+            new(0, 0),  // Elf starts top-left
+            new(0, 4),  // Orc nearby
+            new(2, 2),  // Rabbit near center
+            new(2, 2)   // Eagle on same tile as Rabbit (swoop immediately)
+        ];
+        
+        // 30 moves for gameplay
+        string moves = "urdlurdlurdlurdlurdlurdlurdlur"; 
+        return (map, mappables, points, moves);
+    }
 }

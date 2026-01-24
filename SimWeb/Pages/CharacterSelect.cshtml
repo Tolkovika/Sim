@@ -1,0 +1,227 @@
+@page
+@model SimWeb.Pages.CharacterSelectModel
+@{
+    ViewData["Title"] = "Wybór bohaterów";
+}
+
+<style>
+    .character-select-container {
+        max-width: 900px;
+        margin: 2rem auto;
+        padding: 2rem;
+    }
+    
+    .character-select-title {
+        text-align: center;
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+        color: #4ade80;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+    
+    .character-select-subtitle {
+        text-align: center;
+        color: #94a3b8;
+        margin-bottom: 2rem;
+    }
+    
+    .character-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .character-card {
+        background: #2d323c;
+        border: 3px solid #374151;
+        border-radius: 12px;
+        padding: 1rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .character-card:hover {
+        transform: translateY(-4px);
+        border-color: #4ade80;
+        box-shadow: 0 8px 20px rgba(74, 222, 128, 0.3);
+    }
+    
+    .character-card.selected {
+        border-color: #4ade80;
+        background: rgba(74, 222, 128, 0.1);
+        box-shadow: 0 0 20px rgba(74, 222, 128, 0.4);
+    }
+    
+    .character-card img {
+        width: 80px;
+        height: 80px;
+        object-fit: contain;
+        margin-bottom: 0.5rem;
+    }
+    
+    .character-name {
+        font-weight: 600;
+        color: #f1f5f9;
+        margin-bottom: 0.25rem;
+    }
+    
+    .character-desc {
+        font-size: 0.75rem;
+        color: #94a3b8;
+    }
+    
+    .selected-info {
+        text-align: center;
+        padding: 1rem;
+        background: #242830;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+    }
+    
+    .selected-count {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #4ade80;
+    }
+    
+    .btn-start-game {
+        display: block;
+        width: 100%;
+        max-width: 300px;
+        margin: 0 auto;
+        padding: 1rem 2rem;
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #1a1d23;
+        background: linear-gradient(135deg, #4ade80, #22c55e);
+        border: none;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+        text-align: center;
+    }
+    
+    .btn-start-game:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(74, 222, 128, 0.4);
+    }
+    
+    .btn-start-game:disabled {
+        background: #374151;
+        color: #64748b;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+</style>
+
+<div class="character-select-container">
+    <h1 class="character-select-title">Wybierz bohaterów</h1>
+    <p class="character-select-subtitle">Kliknij na postacie, które chcesz dodać do symulacji (2-6 postaci)</p>
+    
+    <div class="character-grid" id="characterGrid">
+        <div class="character-card" data-character="Elf" data-name="Legolas">
+            <img src="/images/elf.png" alt="Elf">
+            <div class="character-name">Elf</div>
+            <div class="character-desc">Zbiera marchewki, ucieka przed Orkami</div>
+        </div>
+        <div class="character-card" data-character="Orc" data-name="Azog">
+            <img src="/images/orc.png" alt="Orc">
+            <div class="character-name">Ork</div>
+            <div class="character-desc">Goni Elfy, atakuje</div>
+        </div>
+        <div class="character-card" data-character="Rabbit" data-name="Bunny">
+            <img src="/images/rabbit.png" alt="Rabbit">
+            <div class="character-name">Królik</div>
+            <div class="character-desc">Zostawia marchewki</div>
+        </div>
+        <div class="character-card" data-character="Eagle" data-name="Eagle">
+            <img src="/images/eagle.png" alt="Eagle">
+            <div class="character-name">Orzeł</div>
+            <div class="character-desc">Poluje na króliki</div>
+        </div>
+        <div class="character-card" data-character="Ostrich" data-name="Ostrich">
+            <img src="/images/ostrich.png" alt="Ostrich">
+            <div class="character-name">Struś</div>
+            <div class="character-desc">Panikuje przy Orkach</div>
+        </div>
+        <div class="character-card" data-character="Cat" data-name="Whiskers">
+            <img src="/images/cat.png" alt="Cat">
+            <div class="character-name">Kotek</div>
+            <div class="character-desc">Szybki, ucieka od wszystkich</div>
+        </div>
+        <div class="character-card" data-character="Princess" data-name="Aurora">
+            <img src="/images/princess.png" alt="Princess">
+            <div class="character-name">Księżniczka</div>
+            <div class="character-desc">Podąża za Elfami</div>
+        </div>
+        <div class="character-card" data-character="Skeleton" data-name="Bones">
+            <img src="/images/skeleton.png" alt="Skeleton">
+            <div class="character-name">Szkielet</div>
+            <div class="character-desc">Wolny ale silny łowca</div>
+        </div>
+    </div>
+    
+    <div class="selected-info">
+        Wybrano: <span class="selected-count" id="selectedCount">0</span> / 6 postaci
+    </div>
+    
+    <button class="btn-start-game" id="startBtn" disabled onclick="startGame()">
+        Rozpocznij symulację ▶
+    </button>
+</div>
+
+<script>
+    let selectedCharacters = [];
+    
+    document.querySelectorAll('.character-card').forEach(card => {
+        card.addEventListener('click', () => {
+            const char = card.dataset.character;
+            const name = card.dataset.name;
+            
+            if (card.classList.contains('selected')) {
+                card.classList.remove('selected');
+                selectedCharacters = selectedCharacters.filter(c => c.type !== char);
+            } else if (selectedCharacters.length < 6) {
+                card.classList.add('selected');
+                selectedCharacters.push({ type: char, name: name });
+            }
+            
+            updateUI();
+        });
+    });
+    
+    function updateUI() {
+        document.getElementById('selectedCount').textContent = selectedCharacters.length;
+        document.getElementById('startBtn').disabled = selectedCharacters.length < 2;
+    }
+    
+    async function startGame() {
+        if (selectedCharacters.length < 2) return;
+        
+        try {
+            console.log('Sending:', JSON.stringify(selectedCharacters));
+            const response = await fetch('/api/game/start-custom', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(selectedCharacters)
+            });
+            
+            console.log('Response status:', response.status);
+            
+            if (response.ok) {
+                window.location.href = '/Simulation';
+            } else {
+                const errorText = await response.text();
+                console.error('Error:', errorText);
+                alert('Błąd: ' + errorText);
+            }
+        } catch (error) {
+            console.error('Fetch error:', error);
+            alert('Błąd połączenia: ' + error.message);
+        }
+    }
+</script>
